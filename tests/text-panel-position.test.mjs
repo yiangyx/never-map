@@ -44,7 +44,7 @@ import { richEditorFrame, layoutNote } from '../src/rich-layout.mjs';
 
 test('short centered labels retain their anchor and fit inside the original shape', () => {
   const label = { x:164, y:90, width:40, textAlign:'center' };
-  for (const [type, width] of [['rectangle',158], ['ellipse',109], ['diamond',74]]) {
+  for (const [type, width] of [['rectangle',134], ['ellipse',109], ['diamond',74]]) {
     const frame = richEditorFrame(label, {type, width:168});
     assert.equal(frame.width, width);
     assert.equal(frame.x + frame.width/2, 184);

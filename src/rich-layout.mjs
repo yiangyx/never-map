@@ -1,3 +1,4 @@
+import {textInset} from './box-insets.mjs';
 export const escapeHTML = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function modelHTML(blocks) {
   const inline = runs => (runs || []).map(run => {
@@ -41,7 +42,9 @@ export function richEditorFrame(source, container) {
   let width = Math.max(inline ? 32 : 180, Math.min(4096, original || 440));
   if (container && ['rectangle', 'ellipse', 'diamond'].includes(container.type)) {
     const factor = container.type === 'ellipse' ? Math.SQRT1_2 : container.type === 'diamond' ? 0.5 : 1;
-    const inner = Math.round(container.width * factor) - 10;
+    const inner = container.type==='rectangle'
+      ? Math.floor(container.width-2*textInset(container.width))
+      : Math.round(container.width * factor)-10;
     width = Math.max(32, Math.min(width, inner));
   }
   const ratio = source?.textAlign === 'center' ? 0.5 : source?.textAlign === 'right' ? 1 : 0;
