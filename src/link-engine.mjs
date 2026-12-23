@@ -37,11 +37,19 @@ function binding(old,port,boxes){
   return {elementId:port.id,focus:0,gap:4,fixedPoint:null};
 }
 
+export function linkGeometry(elements){
+  const boxes=linkBoxes(elements),index=new Map();
+  for(const b of boxes)index.set(b.id,b);
+  return {boxes,index};
+}
+
 // Return only changed entries. The caller applies version bumps once and
 // commits the routes, reverse references and labels as one scene update.
-export function linkChanges(elements,{mode='smooth',force=false,only,drops=new Map(),moved}={}){
-  const changes=new Map(),byId=new Map(elements.map(e=>[e.id,e]));
-  const boxes=linkBoxes(elements),index=new Map(boxes.map(b=>[b.id,b]));
+export function linkChanges(elements,{mode='smooth',force=false,only,drops=new Map(),moved,geometry}={}){
+  const changes=new Map(),byId=new Map();
+  const {boxes,index}=geometry||linkGeometry(elements);
+  const areas=moved?[...moved.values()]:null;
+  for(const e of elements)if(!e.isDeleted&&e.type!=='line'&&e.type!=='arrow')byId.set(e.id,e);
   function reverse(id,line,add){
     const e=byId.get(id);
     if(!e||e.isDeleted)return;
@@ -53,11 +61,13 @@ export function linkChanges(elements,{mode='smooth',force=false,only,drops=new M
     if(only&&!only.has(e.id)||!isConnector(e)||e.elbowed)continue;
     const drop=drops.get(e.id),old=e.customData?.nmLink;
     if(!drop&&!isSmartCandidate(e))continue;
+    // Reject unrelated connectors before allocating port descriptors.
+    if(!drop&&moved&&!moved.has(e.startBinding?.elementId)&&!moved.has(e.endBinding?.elementId)&&
+      !moved.has(old?.start?.id)&&!moved.has(old?.end?.id)&&
+      !areas.some(r=>r&&r.x+r.width+32>=e.x-e.width&&r.x-32<=e.x+e.width&&
+        r.y+r.height+32>=e.y-e.height&&r.y-32<=e.y+e.height))continue;
     const start=anchor(e,'start',index,drop),end=anchor(e,'end',index,drop);
     if(!start&&!end&&!old&&(!drop||!e.startBinding&&!e.endBinding))continue;
-    if(!drop&&moved&&!moved.has(start?.id)&&!moved.has(end?.id)&&
-      ![...moved.values()].some(r=>r&&r.x+r.width+32>=e.x-e.width&&r.x-32<=e.x+e.width&&
-        r.y+r.height+32>=e.y-e.height&&r.y-32<=e.y+e.height))continue;
     const patch={};
     if(e.type==='arrow'){
       const sb=binding(e.startBinding,start,index),eb=binding(e.endBinding,end,index);

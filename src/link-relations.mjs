@@ -10,34 +10,60 @@ export function connectorIds(e){
   return start||end?{start,end}:null;
 }
 
-// A plain connector (or a double-ended arrow) can be read from either end.
-// Single-headed arrows only reveal their destination. Never walk the graph
-// recursively or treat intersections as connections.
-export function directRelations(elements,selected){
+// A connection is visible from either end, even for a one-way arrow.
+// Resolve container captions to their box and stop after one hop.
+function relationSlots(elements,selection){
+  if(selection.length>2)return [];
   let source;
-  for(const e of elements){
-    if(e.isDeleted||!selected[e.id])continue;
-    const id=e.type==='text'&&e.containerId?e.containerId:e.id;
-    if(source&&source!==id)return [];
-    source=id;
+  for(const id of selection){
+    const e=elements.find(el=>el.id===id&&!el.isDeleted);
+    if(!e)continue;
+    const owner=e.type==='text'&&e.containerId?e.containerId:id;
+    if(source&&source!==owner)return [];
+    source=owner;
   }
   if(!source)return [];
-  const children=new Set();
+  const adjacent=new Set();
   for(const e of elements){
     const pair=connectorIds(e);
     if(!pair||!pair.start||!pair.end||pair.start===pair.end)continue;
-    const a=!!e.startArrowhead,b=!!e.endArrowhead;
-    if(pair.start===source&&(!a||b))children.add(pair.end);
-    if(pair.end===source&&(!b||a))children.add(pair.start);
+    if(pair.start===source)adjacent.add(pair.end);
+    if(pair.end===source)adjacent.add(pair.start);
   }
-  if(!children.size)return [];
-  const result=[];
-  let parent;
-  for(const e of elements){
+  if(!adjacent.size)return [];
+  let picked;
+  const others=[];
+  for(let i=0;i<elements.length;i++){
+    const e=elements[i];
     if(e.isDeleted||e.opacity===0||e.containerId||e.customData?.nmLinkLabel||e.customData?.nmPin||
        e.type==='arrow'||e.type==='line'||e.type==='freedraw')continue;
-    if(e.id===source)parent=e;
-    else if(children.has(e.id))result.push(e);
+    if(e.id===source)picked={id:e.id,i};
+    else if(adjacent.has(e.id))others.push({id:e.id,i});
   }
-  return parent&&result.length?[parent,...result]:[];
+  return picked&&others.length?[picked,...others]:[];
+}
+
+const selectionIds=selected=>Object.keys(selected).filter(id=>selected[id]);
+
+export function directRelations(elements,selected){
+  return relationSlots(elements,selectionIds(selected)).map(({i})=>elements[i]);
+}
+
+// Moving an object changes its geometry and arrow points at frame rate, not
+// its neighbors. Read live positions from checked slots and refresh on release.
+// An idle edit (including undo or cloud replacement) invalidates the lookup.
+export function createRelationLookup(){
+  let revision=-1,length=-1,ids=[],slots=[];
+  return (elements,selected,version,moving)=>{
+    const next=selectionIds(selected);
+    const changed=next.length!==ids.length||next.some((id,i)=>id!==ids[i]);
+    if(changed||length!==elements.length||(!moving&&revision!==version)||
+       slots.some(({id,i})=>elements[i]?.id!==id||elements[i].isDeleted)){
+      slots=relationSlots(elements,next);
+      ids=next;
+      revision=version;
+      length=elements.length;
+    }
+    return slots.map(({i})=>elements[i]);
+  };
 }

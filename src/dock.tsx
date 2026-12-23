@@ -276,7 +276,7 @@ export function Dock({api,book,hideBook,connected,cloudOpen,state,name,locked,al
           {mode!=='drag'&&toolButton('fit',true)}
         </div>
       </div>
-      {panel==='inspector'&&<StylePanel api={api} close={close}/>}
+      {panel==='inspector'&&<StylePanel api={api} close={()=>{close();focusCanvas();}}/>}
       {panel==='pen'&&active==='freedraw'&&<div className="nm-fly" id="nm-dock-pen"/>}
     </div>
     {dialog}

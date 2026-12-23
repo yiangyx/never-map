@@ -2,7 +2,7 @@ import {useLayoutEffect,useRef,useState} from 'react';
 import {CaptureUpdateAction,newElementWith} from '@excalidraw/excalidraw';
 import type {ExcalidrawImperativeAPI as Editor} from '@excalidraw/excalidraw/types';
 import type {ExcalidrawElement as Element} from '@excalidraw/excalidraw/element/types';
-import {isSmartCandidate,linkChanges} from './link-engine.mjs';
+import {isSmartCandidate,linkChanges,linkGeometry} from './link-engine.mjs';
 import {linkBoxes} from './link-ports.mjs';
 import {reflowLinkLabel} from './link-label';
 import './smart-links.css';
@@ -11,7 +11,7 @@ type Mode='smooth'|'square';
 const preference='never-map-link-mode';
 const defaultMode=():Mode=>localStorage.getItem(preference)==='square'?'square':'smooth';
 type Box=ReturnType<typeof linkBoxes>[number];
-type Change={moved?:Map<string,Box>;only?:Set<string>;drops?:Map<string,any>;mode?:Mode;force?:boolean};
+type Change={geometry?:ReturnType<typeof linkGeometry>;moved?:Map<string,Box>;only?:Set<string>;drops?:Map<string,any>;mode?:Mode;force?:boolean};
 
 export function routedScene(elements:readonly Element[],options:Change){
   const patches=linkChanges(elements,{mode:defaultMode(),...options} as any);
@@ -42,16 +42,17 @@ function trackLinks(api:Editor){
   let baseline:Map<string,Box>|undefined,frame=0,settle=0,active=false,finishing=false;
   const drops=new Map<string,Record<string,{id:string;side:string}|null>>();
   const touched=new Map<string,Box>();
-  const snapshot=()=>new Map<string,Box>(linkBoxes(api.getSceneElements()).map(box=>[box.id,box]));
+  const snapshot=()=>linkGeometry(api.getSceneElements());
   function begin(){
-    if(!baseline&&api.getSceneElements().some(isSmartCandidate))baseline=snapshot();
+    if(!baseline&&api.getSceneElements().some(isSmartCandidate))baseline=snapshot().index;
   }
   function flush(){
     frame=0;
     if(api.getAppState().viewModeEnabled){touched.clear();drops.clear();baseline=undefined;active=false;return;}
     let changed=false;
-    if(baseline){
-      const now=snapshot();
+    const geometry=baseline?snapshot():undefined;
+    if(baseline&&geometry){
+      const now=geometry.index;
       for(const [id,b] of now){
         const a=baseline.get(id);
         if(!a||a.x!==b.x||a.y!==b.y||a.width!==b.width||a.height!==b.height){
@@ -71,7 +72,7 @@ function trackLinks(api:Editor){
       const moved=new Map(touched),pending=new Map(drops);
       if(!active){touched.clear();baseline=undefined;}
       drops.clear();
-      apply(api,{moved,drops:pending});
+      apply(api,{moved,drops:pending,geometry});
     }
     else if(finishing&&!active){
       // A native pointer-up may recalculate focus and nudge an attached

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {connectorIds,directRelations} from '../src/link-relations.mjs';
+import {connectorIds,directRelations,createRelationLookup} from '../src/link-relations.mjs';
 import {mapDeleteIds} from '../src/map-delete.mjs';
 import {linkChanges} from '../src/link-engine.mjs';
 
@@ -21,13 +21,16 @@ test('selecting a parent shows only direct destinations and never selects shared
   const before=structuredClone(scene);
   for(const sel of [['A'],['title'],['A','title']])assert.deepEqual(visible(scene,...sel),['A','photo','words','shape']);
   assert.deepEqual(visible(scene,'B'),['B','photo','words']);
-  for(const sel of [[],['A','B'],['photo'],['caption'],['a3']])assert.deepEqual(visible(scene,...sel),[]);
+  assert.deepEqual(visible(scene,'photo'),['photo','A','B']);
+  assert.deepEqual(visible(scene,'shape'),['shape','A','grandchild']);
+  assert.deepEqual(visible(scene,'grandchild'),['grandchild','shape']);
+  for(const sel of [[],['A','B'],['caption'],['a3']])assert.deepEqual(visible(scene,...sel),[]);
   assert.deepEqual(before,scene);
 });
 test('honor reversed and two-headed arrows, and traverse unheaded lines both ways',()=>{
   const a=item('A'),b=item('B');
   const reverse=link('r','A','B',{startArrowhead:'arrow',endArrowhead:null});
-  assert.deepEqual(visible([a,b,reverse],'A'),[]);
+  assert.deepEqual(visible([a,b,reverse],'A'),['A','B']);
   assert.deepEqual(visible([a,b,reverse],'B'),['B','A']);
   for(const edge of [line('ab','A','B'),{...reverse,endArrowhead:'arrow'},{...reverse,startArrowhead:null}]){
     assert.deepEqual(visible([a,b,edge,edge],'A'),['A','B']);
@@ -65,4 +68,27 @@ test('photos and standalone text accept ports for both line and arrow gestures',
     assert.deepEqual(visible(next,'p'),['p','t']);
     assert.deepEqual(mapDeleteIds(next,ids('t')),ids('t','edge'));
   }
+});
+
+test('reuse direct links while navigating but always read current positions and recheck on release',()=>{
+  let reads=0;
+  const edge={...link('edge','A','B'),get startBinding(){reads++;return {elementId:'A'};}};
+  const nodes=[item('A'),item('B'),item('C'),edge],lookup=createRelationLookup();
+  const query=(v,moving=false,id='B')=>lookup(nodes,ids(id),v,moving);
+  assert.deepEqual(query(1),[nodes[1],nodes[0]]);
+  const initial=reads;
+  for(let frame=0;frame<20;frame++)assert.equal(query(1).length,2);
+  nodes[1]={...nodes[1],x:82};
+  assert.equal(query(2,true)[0].x,82);
+  assert.equal(reads,initial);
+  edge.endBinding={elementId:'C'};
+  assert.deepEqual(query(3),[]);
+  assert.deepEqual(query(3,false,'C'),[nodes[2],nodes[0]]);
+  nodes.reverse();
+  assert.deepEqual(query(4,true,'C'),[nodes[1],nodes[3]]);
+  assert.deepEqual(lookup(nodes,{},4,false),[]);
+  edge.endBinding={elementId:'B'};
+  assert.deepEqual(query(5),[nodes[2],nodes[3]]);
+  nodes[3].isDeleted=true;
+  assert.deepEqual(query(6),[]);
 });

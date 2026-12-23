@@ -1,4 +1,4 @@
-/* Keep Excalidraw command handlers mounted for keyboard shortcuts and undo.
+/* Native action panels mount only while executing commands.
    Never paint native controls, even for the first frame of a marquee. */
 .excalidraw :is(.App-toolbar.Island,.main-menu-trigger,.sidebar-trigger__label-element,.mobile-misc-tools-container,.HintViewer,.selected-shape-actions,.App-mobile-menu),
 .excalidraw .App-toolbar-content>button:not([data-testid]){display:none!important}

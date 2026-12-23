@@ -9,7 +9,7 @@ import './style-panel.css';
 // Only reuse the editor's commands. The UI stays in the same small sheet on
 // touch and desktop. Font metrics, container layout and undo stay native.
 function nativeSetting(api:Editor,group:string,index:number){
-  const sheet=!!document.querySelector('.excalidraw--mobile');
+  const sheet=api.getAppState().openMenu!=='shape';
   const menu=(openMenu:'shape'|null)=>api.updateScene({appState:{openMenu},captureUpdate:CaptureUpdateAction.NEVER});
   try{
     if(sheet)flushSync(()=>menu('shape'));

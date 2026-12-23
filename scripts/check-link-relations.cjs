@@ -25,7 +25,7 @@ async function check(browser){
     await p.mouse.move(u,v,{steps:12});await p.mouse.up();await wait(280);
   };
   const flags=async()=>{
-    const groups=await p.locator('.nm-connection-highlight g').evaluateAll(gs=>gs.map(g=>{
+    const groups=await p.locator('.nm-connection-highlight [data-role]').evaluateAll(gs=>gs.map(g=>{
       const r=g.getBoundingClientRect();
       return [g.dataset.role,Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];
     }));
@@ -35,7 +35,7 @@ async function check(browser){
     const groups=await flags();
     assert.equal(groups.length,points.length,JSON.stringify(groups));
     for(const [index,[x,y]] of points.entries()){
-      assert.ok(groups.some(([role,u,v])=>role===(index?'child':'parent')&&
+      assert.ok(groups.some(([role,u,v])=>role===(index?'related':'selected')&&
         Math.abs(x-u)<9&&Math.abs(y-v)<9),JSON.stringify({points,groups}));
     }
   };
@@ -75,7 +75,7 @@ async function check(browser){
   const pick=async(x,y)=>{await click(x,y);await p.mouse.move(1160,660);await wait(180)};
   await pick(970,165);await mark('a');await checkRings([a,shared,top]);
   await pick(970,455);await mark('b');await checkRings([b,shared,end]);
-  await pick(311,330);await checkRings([]);
+  await pick(311,330);await mark('shared');await checkRings([shared,a,b]);
   await pick(395,471);await checkRings([end,b]);
   await click(1200,712);await checkRings([]);
   await pick(970,455);
@@ -101,7 +101,7 @@ async function check(browser){
   await p.reload();await p.waitForSelector('.nm-mode-switch');
   assert.equal(strokes(await saved()).length,3);
   assert.deepEqual(errors,[]);
-  console.log('PASS shared child, straight and directed links, keyboard and quick deletion, undo and reload');
+  console.log('PASS shared child, bidirectional line and arrow highlights, keyboard and quick deletion, undo and reload');
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true});

@@ -589,8 +589,8 @@ const Board=forwardRef<BoardHandle,{id:string;name:string;connected:boolean;auth
   };
   const toolbar=<div className="nm-canvas-tools"><TableTools api={apiReady} selection={tableSelection} onStatus={status}/><LassoTools api={apiReady}/></div>;
   return <>
-    {apiReady&&!locked&&!loading&&<QuickBar api={apiReady}/>}
-    {apiReady&&!locked&&!loading&&<><SmartLinks api={apiReady} checkpoint={checkpoint}/><ConnectionHighlight api={apiReady}/><LinkMagnets api={apiReady}/><LinkLabel api={apiReady} checkpoint={checkpoint}/></>}
+    {apiReady&&!locked&&!loading&&<QuickBar api={apiReady} gate={sceneGate.current}/>}
+    {apiReady&&!locked&&!loading&&<><SmartLinks api={apiReady} checkpoint={checkpoint}/><ConnectionHighlight api={apiReady} gate={sceneGate.current}/><LinkMagnets api={apiReady}/><LinkLabel api={apiReady} checkpoint={checkpoint}/></>}
     {!locked&&!loading&&<TextResize api={apiReady}/>}
     <DeviceInput api={apiReady}/>
     <HandwritingEraser api={apiReady}/>

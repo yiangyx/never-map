@@ -40,7 +40,7 @@ const never=CaptureUpdateAction.NEVER;
 type Selection={id:string;buttons:string[];count:number;branch:boolean;mobile:boolean;fill:boolean;photo:boolean};
 type Menu='main'|'more'|'align'|'palette';
 const mobile=()=>!!document.querySelector('.excalidraw .App-bottom-bar .App-toolbar-content');
-export function QuickBar({api}:{api:Editor}){
+export function QuickBar({api,gate}:{api:Editor;gate:{readonly revision:number}}){
   const [state,setState]=useState<Selection|null>(null);
   const [menu,setMenu]=useState<Menu>('main');
   const [background,setBackground]=useState(false);
@@ -76,8 +76,9 @@ export function QuickBar({api}:{api:Editor}){
     if(!pos){bar.style.visibility='hidden';if(sub.current)sub.current.style.visibility='hidden';return;}
     bar.style.visibility='visible';
     bar.style.transform='translate3d('+pos.x+'px,'+pos.y+'px,0)';
-    bar.dataset.side=pos.side;
-    bar.dataset.anchor=anchor.current.map(Math.round).join(',');
+    if(bar.dataset.side!==pos.side)bar.dataset.side=pos.side;
+    const coords=anchor.current.map(Math.round).join(',');
+    if(bar.dataset.anchor!==coords)bar.dataset.anchor=coords;
     const fly=sub.current;
     if(fly){
       fly.style.maxWidth=maxWidth;
@@ -92,6 +93,16 @@ export function QuickBar({api}:{api:Editor}){
   };
   useEffect(()=>{
     let frame=0,dead=false;
+    // Panning and zooming change only the projection. Reuse scene-space
+    // selection bounds instead of rebuilding a full ID map on each frame.
+    function measure(scene:ReturnType<Editor['getSceneElements']>,app:ReturnType<Editor['getAppState']>,key:string){
+      const {roots,locked}=quickSelection(scene,app);
+      const bounds=roots.length?getCommonBounds(roots,new Map(scene.map(e=>[e.id,e]))):null;
+      const labels=scene.length>1200?[]:scene.filter(el=>el.type==='text'&&!app.selectedElementIds[el.id]&&
+        !(el.containerId&&app.selectedElementIds[el.containerId]));
+      return {key,revision:gate.revision,roots,locked,bounds,labels};
+    }
+    let cached:ReturnType<typeof measure>|undefined;
     // In finger-pan mode the canvas does not see pointerdown. Forward only a
     // stationary single-touch tap to the library's selection hit-test, never a
     // drag, pen, pinch, inline edit, or a click on the surrounding UI.
@@ -159,20 +170,20 @@ export function QuickBar({api}:{api:Editor}){
         return;
       }
       const scene=api.getSceneElements();
-      const {roots,locked}=quickSelection(scene,app);
-      if(!roots.length){setState(null);previous.current='';return;}
+      const key=JSON.stringify(Object.keys(app.selectedElementIds).filter(id=>app.selectedElementIds[id]));
+      if(!cached||cached.revision!==gate.revision||cached.key!==key)cached=measure(scene,app,key);
+      const {roots,locked,bounds,labels}=cached;
+      if(!bounds){setState(null);previous.current='';return;}
       const grouped=Object.values(app.selectedGroupIds||{}).some(Boolean);
       const compact=mobile();
       const id=roots.map((e:{id:string})=>e.id).join(',')+':'+locked+':'+grouped+':'+compact;
-      const bounds=getCommonBounds(roots,new Map(scene.map(e=>[e.id,e])));
       anchor.current=bounds.map((v,i)=>(v+(i%2?app.scrollY:app.scrollX))*app.zoom.value+(i%2?app.offsetTop:app.offsetLeft));
       // Keep the row clear of nearby labels, especially the top child of a
       // small mind map. Limit work in large handwritten scenes.
       const [x1,y1,x2,y2]=anchor.current;
       neighbours.current=[];
-      if(scene.length<=1200){
-        for(const el of scene){
-          if(el.type!=='text'||app.selectedElementIds[el.id]||el.containerId&&app.selectedElementIds[el.containerId])continue;
+      if(labels.length){
+        for(const el of labels){
           const x=(el.x+app.scrollX)*app.zoom.value+app.offsetLeft;
           const y=(el.y+app.scrollY)*app.zoom.value+app.offsetTop;
           if(y<y1-180||y>y2+155||x>x2+400)continue;
@@ -208,7 +219,7 @@ export function QuickBar({api}:{api:Editor}){
       window.removeEventListener('pointerdown',down,true);window.removeEventListener('pointermove',move,true);
       window.removeEventListener('pointerup',tapEnd,true);window.removeEventListener('pointercancel',cancel,true);
       dead=true;cancelAnimationFrame(frame);remove();window.removeEventListener('resize',request);window.removeEventListener('nm-dock-positioned',request);window.removeEventListener('keydown',escape,true);};
-  },[api]);
+  },[api,gate]);
   useLayoutEffect(()=>{
     const root=document.documentElement;
     if(state){
@@ -221,9 +232,8 @@ export function QuickBar({api}:{api:Editor}){
   },[state,menu,extras]);
   if(!state)return null;
   function align(key:string){
-    // Reuse the editor's own group-aware alignment and undo action. On small
-    // screens its controls only mount inside the mobile style sheet.
-    const sheet=mobile()&&api.getAppState().openMenu!=='shape';
+    // Mount the native action controls only for this command, on all devices.
+    const sheet=api.getAppState().openMenu!=='shape';
     if(alignPending.current)return;
     alignPending.current=true;
     try{

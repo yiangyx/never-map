@@ -38,6 +38,12 @@ export function patchNodeDrag(code){
         'let r=('+captionOrigin.toString()+')(e.originalElements.get(t.id)??t,e.originalElements),o=r.x+n.x,i=r.y+n.y;');
   }
   if(app){
+    // Our desktop property panel is hidden by dock.css. Like the native
+    // mobile panel, mount its commands on demand so 20+ controls do not
+    // rescan the whole selection during every move and zoom.
+    replace('const shouldRenderSelectedShapeActions = showSelectedShapeActions(',
+      'let O=fi(o,n),j=o.stats.open',
+      s=>s.replace('=',dev?'= appState.openMenu==="shape" &&':'=o.openMenu==="shape"&&'));
     // Point dragging, handles and freehand drawing take separate code paths.
     // Only suppress hand jitter before the first real selection movement.
     replace('const selectedElementsHasAFrame = selectedElements.find(',

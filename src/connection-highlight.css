@@ -1,12 +1,18 @@
 .nm-connection-highlight {
-  position:fixed;inset:0;width:100%;height:100%;pointer-events:none;
-  z-index:12;overflow:hidden;fill:none;stroke-linejoin:round;
-  --parent:#5746dd;--child:#008a79;--keyline:#fff;
+  position:fixed;inset:0;pointer-events:none;user-select:none;
+  z-index:12;overflow:hidden;contain:strict;
+  --focus:104,78,241;--neighbor:28,143,233;--shade:28,36,73;
 }
 .nm-connection-highlight:empty {display:none}
 .nm-connection-highlight[data-theme="dark"] {
-  --parent:#b6a6ff;--child:#54e5c2;--keyline:#14151c;
+  --focus:166,136,255;--neighbor:75,203,255;--shade:0,0,0;
 }
-.nm-connection-highlight g {stroke:var(--child);stroke-width:2.5}
-.nm-connection-highlight [data-role="parent"] {stroke:var(--parent);stroke-width:3}
-.nm-connection-highlight path:first-child {stroke:var(--keyline);stroke-width:5;opacity:.85}
+.nm-connection-highlight [data-role] {
+  position:absolute;left:0;top:0;--light:var(--neighbor);
+  background:rgba(var(--light),.045);
+  box-shadow:inset 0 0 10px rgba(var(--light),.13),
+    0 0 4px 1px rgba(var(--light),.48),
+    0 0 17px 4px rgba(var(--light),.25),
+    0 6px 13px -3px rgba(var(--shade),.18);
+}
+.nm-connection-highlight [data-role="selected"] {--light:var(--focus)}
