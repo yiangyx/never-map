@@ -1,0 +1,12 @@
+.nm-connection-highlight {
+  position:fixed;inset:0;width:100%;height:100%;pointer-events:none;
+  z-index:12;overflow:hidden;fill:none;stroke-linejoin:round;
+  --parent:#5746dd;--child:#008a79;--keyline:#fff;
+}
+.nm-connection-highlight:empty {display:none}
+.nm-connection-highlight[data-theme="dark"] {
+  --parent:#b6a6ff;--child:#54e5c2;--keyline:#14151c;
+}
+.nm-connection-highlight g {stroke:var(--child);stroke-width:2.5}
+.nm-connection-highlight [data-role="parent"] {stroke:var(--parent);stroke-width:3}
+.nm-connection-highlight path:first-child {stroke:var(--keyline);stroke-width:5;opacity:.85}

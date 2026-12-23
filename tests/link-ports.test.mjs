@@ -5,7 +5,7 @@ import {linkBoxes,portPoint,closestPort,isConnector,linkEnds,nearEnd,movedEnd} f
 const base={x:100,y:150,width:150,height:120};
 const rect={...base,id:'box',type:'rectangle'};
 
-test('ports only target standalone text, rich notes, shapes and frames',()=>{
+test('ports only target standalone text, photos, rich notes, shapes and frames',()=>{
   const raw=[
     {type:'line'},{type:'arrow'},{type:'image'},{type:'image',customData:{richTable:{}}},
     {type:'text',containerId:'rect'},{type:'text',customData:{nmLinkLabel:{}}},
@@ -14,7 +14,7 @@ test('ports only target standalone text, rich notes, shapes and frames',()=>{
     {type:'text'},{type:'image',customData:{richNote:{}}},{type:'rectangle'},
     {type:'ellipse'},{type:'diamond'},{type:'frame'},{type:'magicframe'}
   ];
-  assert.deepEqual(linkBoxes(raw.map((e,id)=>({...base,...e,id}))).map(b=>b.id),[10,11,12,13,14,15,16]);
+  assert.deepEqual(linkBoxes(raw.map((e,id)=>({...base,...e,id}))).map(b=>b.id),[2,10,11,12,13,14,15,16]);
 });
 
 test('AABB respects rotated shapes and projects four distinct ports',()=>{

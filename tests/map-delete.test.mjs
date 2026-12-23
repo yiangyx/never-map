@@ -34,22 +34,22 @@ test('interior and leaf deletion work in either direction and preserve unrelated
   assert.deepEqual(mapDeleteIds(elements,combined),combined);
 });
 
-test('supports older trees grown from a normal rectangle and tagged links on ordinary nodes',()=>{
+test('ordinary boxes include manually drawn connectors as well as template branches',()=>{
   const elements=[
     node('plain',{customData:{}}),node('other',{customData:{}}),node('child'),
     arrow('old','plain','child'),
     arrow('tagged','plain','other',{type:'line',customData:{nmMapLink:true}}),
     {id:'oldLabel',type:'text',customData:{nmLinkLabel:{linkId:'tagged'}}},
-    smart('plainNote','plain','other'),arrow('unrelated','plain','other'),
+    smart('plainNote','plain','other'),arrow('manual','plain','other'),
   ];
-  assert.deepEqual(mapDeleteIds(elements,ids('plain')),ids('plain','old','tagged','oldLabel'));
+  assert.deepEqual(mapDeleteIds(elements,ids('plain')),ids('plain','old','tagged','oldLabel','manual','plainNote'));
 });
 
 test('handwriting, unrelated arrows, bare strokes, old tombstones and detached labels are safe',()=>{
   const elements=[
     node('root'),node('child'),node('other',{customData:{}}),
     arrow('plain','other','other'),
-    arrow('sketch','root','child',{type:'line'}),
+    {id:'sketch',type:'line',points:[[0,0],[100,0]]},
     arrow('pen','root','child',{type:'line',customData:{neverMapPen:true,nmMapLink:true}}),
     arrow('removed','root','child',{isDeleted:true}),caption('notNewlyRemoved','removed'),
     {id:'freedraw',type:'freedraw'}, {id:'loose',type:'arrow',points:[[0,0],[100,0]]},

@@ -1,12 +1,13 @@
+import {connectorIds} from './link-relations.mjs';
+
 // This function is also injected into the pinned editor bundle. Keep it
 // self-contained. Never mutate appState or traverse past the selected nodes.
-export function mapDeleteIds(elements,selectedElementIds){
+export function mapDeleteIds(elements,selectedElementIds,resolve=connectorIds){
   const selected=new Set(Object.keys(selectedElementIds||{}).filter(id=>selectedElementIds[id]));
   if(!selected.size)return selectedElementIds;
-  const mapNodes=new Set(),deletedNodes=new Set(),frames=new Set();
+  const deletedNodes=new Set(),frames=new Set();
   for(const e of elements){
     if(e.isDeleted)continue;
-    if(e.customData?.mapNode===true)mapNodes.add(e.id);
     if(selected.has(e.id)&&(e.type==='frame'||e.type==='magicframe'))frames.add(e.id);
   }
   // Native frame deletion releases the frame contents instead of deleting
@@ -18,15 +19,9 @@ export function mapDeleteIds(elements,selectedElementIds){
   if(!deletedNodes.size)return selectedElementIds;
   const links=new Set();
   for(const e of elements){
-    if(e.isDeleted||(e.type!=='arrow'&&e.type!=='line')||e.customData?.neverMapPen||frames.has(e.frameId))continue;
-    const data=e.customData,info=data?.nmLink;
-    // Paste and duplicate remap native bindings before custom metadata.
-    const a=e.startBinding?.elementId||info?.start?.id;
-    const b=e.endBinding?.elementId||info?.end?.id;
-    if(!deletedNodes.has(a)&&!deletedNodes.has(b))continue;
-    // Older trees can have an ordinary rectangle as their root. A bare line
-    // without map metadata must never be inferred from proximity or overlap.
-    if(data?.nmMapLink===true||((e.type==='arrow'||info)&&(mapNodes.has(a)||mapNodes.has(b))))links.add(e.id);
+    if(frames.has(e.frameId))continue;
+    const pair=resolve(e);
+    if(pair&&(deletedNodes.has(pair.start)||deletedNodes.has(pair.end)))links.add(e.id);
   }
   if(!links.size)return selectedElementIds;
   const ids={...selectedElementIds};
@@ -56,7 +51,7 @@ export function patchMapDelete(code){
   const i=begin+match.index+match[1].length;
   const j=begin+match.index+match[0].length;
   const next='((ids)=>ids==='+state+'.selectedElementIds?'+state+':{...'+state+',selectedElementIds:ids})'+
-    '(('+mapDeleteIds.toString()+')('+elements+','+state+'.selectedElementIds))';
+    '(('+mapDeleteIds.toString()+')('+elements+','+state+'.selectedElementIds,('+connectorIds.toString()+')))';
   return code.slice(0,i)+elements+','+next+','+app+')'+code.slice(j);
 }
 

@@ -5,7 +5,7 @@ import java.util.Locale;
 
 /** Update requests never carry website passwords or GitHub credentials. */
 public final class UpdatePolicy {
-    public static final String REPOSITORY = "0411yiang0411-dev/never-map";
+    public static final String REPOSITORY = "yiangyx/never-map";
     public static final String MANIFEST_URL = "https://github.com/" + REPOSITORY + "/releases/latest/download/update.json";
     public static final long MAX_APK_BYTES = 32L * 1024 * 1024;
     private UpdatePolicy() {}

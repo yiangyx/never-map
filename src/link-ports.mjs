@@ -7,7 +7,7 @@ export function linkBoxes(elements){
   for(const e of elements){
     const d=e.customData;
     if(e.isDeleted||d?.nmLinkLabel||d?.nmPin||d?.richTable||e.opacity===0)continue;
-    if(!shapes.has(e.type)&&!(e.type==='text'&&!e.containerId)&&!(e.type==='image'&&d?.richNote))continue;
+    if(!shapes.has(e.type)&&!(e.type==='text'&&!e.containerId)&&e.type!=='image')continue;
     if(!(e.width>0&&e.height>0)||![e.x,e.y,e.width,e.height].every(Number.isFinite))continue;
     let width=e.width,height=e.height;
     if(e.angle){

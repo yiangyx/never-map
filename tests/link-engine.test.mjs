@@ -173,9 +173,9 @@ test('existing free strokes, locked, deleted, native elbow and unbound legacy li
     arrow('free',null,null),arrow('line',null,null,{type:'line'}),
     arrow('locked','a','b',{locked:true}),arrow('deleted','a','b',{isDeleted:true}),
     arrow('elbow','a','b',{elbowed:true}),arrow('stroke','a','b',{customData:{neverMapPen:true}}),
-    arrow('photo','image',null),arrow('invalid','a','b',{points:[[0,0]]}),
+    arrow('table','table',null),arrow('invalid','a','b',{points:[[0,0]]}),
   ];
-  const old=[node('a'),node('b',400),node('image',300,300,{type:'image'}),...untouched];
+  const old=[node('a'),node('b',400),node('table',300,300,{type:'image',customData:{richTable:{}}}),...untouched];
   assert.equal(linkChanges(old,{mode:'square',force:true}).size,0);
 });
 

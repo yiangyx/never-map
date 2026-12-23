@@ -6,7 +6,7 @@ public final class AppPolicy {
     public static final String ORIGIN = "https://never-map-0411yiang0411.pages.dev";
     public static final String LEGACY_ORIGIN = "https://never-map.never-map-0411yiang0411.workers.dev";
     public static final String HOME = ORIGIN + "/?app=android";
-    public static final String REPOSITORY = "https://github.com/0411yiang0411-dev/never-map";
+    public static final String REPOSITORY = "https://github.com/" + UpdatePolicy.REPOSITORY;
     public static final int MAX_EXPORT_BYTES = 32 * 1024 * 1024;
     private static final String BUILTIN = "/__never_map__/editor.html";
     private static final java.util.regex.Pattern ASSET = java.util.regex.Pattern.compile(

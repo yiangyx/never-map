@@ -2,9 +2,12 @@ package com.nevermap.app;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class UpdatePolicyTest {
-    private static final String APK="https://github.com/0411yiang0411-dev/never-map/releases/download/android-v1.0.6/never-map.apk";
+    private static final String APK="https://github.com/yiangyx/never-map/releases/download/android-v1.0.6/never-map.apk";
     @Test public void rejectsOtherRepositoriesSchemesCredentialsAndRedirects(){
         assertTrue(UpdatePolicy.isAllowedTransferUrl(UpdatePolicy.MANIFEST_URL));
+        assertEquals("https://github.com/yiangyx/never-map",AppPolicy.REPOSITORY);
+        assertEquals(AppPolicy.REPOSITORY+"/releases/latest/download/update.json",UpdatePolicy.MANIFEST_URL);
+        assertFalse(UpdatePolicy.isAllowedTransferUrl(APK.replace("/yiangyx/","/previous-account/")));
         assertTrue(UpdatePolicy.isRepositoryAsset(APK,"never-map.apk"));
         assertTrue(UpdatePolicy.isAllowedTransferUrl("https://release-assets.githubusercontent.com/github-production-release-asset/abc?token=example"));
         assertFalse(UpdatePolicy.isAllowedTransferUrl(APK.replace("https:","http:")));
